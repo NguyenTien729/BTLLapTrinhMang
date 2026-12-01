@@ -56,6 +56,7 @@ const messageSchema = new mongoose.Schema(
       ref: 'Message',
       default: null
     },
+    editHistory: [{ text: { type: String, default: '' }, savedAt: { type: Date, required: true } }],
     isEdited: {
       type: Boolean,
       default: false
@@ -99,12 +100,9 @@ const messageSchema = new mongoose.Schema(
 
 // Compound index for querying chat history with pagination
 messageSchema.index({ conversationId: 1, createdAt: -1 });
-<<<<<<< HEAD
 messageSchema.index({ conversationId: 1, sender: 1, clientTempId: 1 }, {
   unique: true, partialFilterExpression: { clientTempId: { $type: 'string' } },
 });
-=======
->>>>>>> 5e92e1bc351b7c2b8b675b3eb00ae45c91e81034
 
 // Text index for search
 messageSchema.index({ text: 'text' });
@@ -117,11 +115,9 @@ messageSchema.methods.toClientJSON = function () {
   if (obj.isRecall) {
     obj.text = 'Tin nhắn đã bị thu hồi';
     obj.attachments = [];
+    obj.editHistory = [];
   }
-<<<<<<< HEAD
   if (obj.replyTo?.isRecall) obj.replyTo.text = 'Tin nhắn đã bị thu hồi';
-=======
->>>>>>> 5e92e1bc351b7c2b8b675b3eb00ae45c91e81034
   return obj;
 };
 

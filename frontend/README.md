@@ -18,3 +18,7 @@ npm.cmd run build
 ```
 
 Test giao diện cần dependencies của cả backend và frontend; chạy React với Express, Socket.IO và MongoDB tạm. Xem README ở thư mục gốc để cấu hình môi trường, chạy Docker Compose và mô tả API.
+
+$env:Path = "C:\Users\Lenovo\npm;$env:Path"
+node -v
+npm.cmd -v

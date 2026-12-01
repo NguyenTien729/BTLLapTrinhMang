@@ -55,14 +55,6 @@ const protect = async (req, res, next) => {
     });
   }
 };
-
-<<<<<<< HEAD
-const Conversation = require('../models/Conversation');
-=======
-/**
- * Middleware kiểm tra quyền thành viên cuộc trò chuyện
- */
->>>>>>> 5e92e1bc351b7c2b8b675b3eb00ae45c91e81034
 const requireConversationMember = async (req, res, next) => {
   try {
     const conversationId =
@@ -85,14 +77,10 @@ const requireConversationMember = async (req, res, next) => {
       });
     }
 
-<<<<<<< HEAD
     const isMember = conversation.members.some(
       (m) => m.toString() === req.user._id.toString()
     );
 
-=======
-    const isMember = conversation.hasMember(req.user._id);
->>>>>>> 5e92e1bc351b7c2b8b675b3eb00ae45c91e81034
     if (!isMember) {
       return res.status(403).json({
         success: false,
@@ -100,10 +88,7 @@ const requireConversationMember = async (req, res, next) => {
       });
     }
 
-<<<<<<< HEAD
     // Attach conversation to req for reuse in controller
-=======
->>>>>>> 5e92e1bc351b7c2b8b675b3eb00ae45c91e81034
     req.conversation = conversation;
     next();
   } catch (error) {
@@ -115,14 +100,7 @@ const requireConversationMember = async (req, res, next) => {
   }
 };
 
-<<<<<<< HEAD
-
-module.exports.protect = module.exports;
-module.exports.requireConversationMember = requireConversationMember;
-=======
-// Cho phép cả require('...').protect và require('...') trực tiếp
-protect.protect = protect;
-protect.requireConversationMember = requireConversationMember;
 
 module.exports = protect;
->>>>>>> 5e92e1bc351b7c2b8b675b3eb00ae45c91e81034
+module.exports.protect = protect;
+module.exports.requireConversationMember = requireConversationMember;

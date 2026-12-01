@@ -2,40 +2,11 @@ const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 const User = require('../models/User');
 
-<<<<<<< HEAD
 function issueToken(user) {
   return jwt.sign({}, process.env.JWT_SECRET, {
     subject: user.id, expiresIn: '1d', algorithm: 'HS256', issuer: 'ptitchat', audience: 'ptitchat-client',
   });
 }
-
-exports.register = async (req, res) => {
-  const { username, email, password } = req.body || {};
-  if (typeof username !== 'string' || username.trim().length < 2 || username.trim().length > 50 ||
-      typeof email !== 'string' || email.trim().length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
-      typeof password !== 'string' || password.length < 8 || Buffer.byteLength(password, 'utf8') > 72) {
-    return res.status(400).json({ message: 'Tên phải có 2–50 ký tự, email hợp lệ và mật khẩu từ 8 ký tự, tối đa 72 byte.' });
-  }
-  const normalizedEmail = email.trim().toLowerCase();
-  if (await User.exists({ email: normalizedEmail })) return res.status(409).json({ message: 'Email đã được sử dụng.' });
-  const passwordHash = await bcrypt.hash(password, 12);
-  const user = await User.create({ username: username.trim(), email: normalizedEmail, passwordHash });
-  req.app.get('io')?.emit('user:new', user.toJSON());
-  res.status(201).json({ token: issueToken(user), user });
-=======
-const issueToken = (user) => {
-  const secret = process.env.JWT_SECRET || 'ptitchat_super_secret_jwt_key_2026_ptit_telecom';
-  // Payload chứa cả id và sub để tương thích hoàn hảo mọi middleware
-  return jwt.sign(
-    { id: user.id, userId: user.id },
-    secret,
-    {
-      subject: user.id,
-      expiresIn: process.env.JWT_EXPIRES_IN || '7d'
-    }
-  );
->>>>>>> 5e92e1bc351b7c2b8b675b3eb00ae45c91e81034
-};
 
 /**
  * @route   POST /api/auth/register
@@ -92,7 +63,7 @@ const register = async (req, res) => {
     const user = new User({
       username: normalizedUsername,
       email: normalizedEmail,
-      password,
+      passwordHash: await bcrypt.hash(password, 12),
       displayName: (displayName && displayName.trim()) || normalizedUsername,
       avatar: avatar || '',
       bio: bio || ''

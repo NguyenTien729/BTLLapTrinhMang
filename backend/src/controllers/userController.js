@@ -1,6 +1,5 @@
 const User = require('../models/User');
 
-<<<<<<< HEAD
 exports.getMe = (req, res) => res.json({ user: req.user });
 
 exports.updateMe = async (req, res) => {
@@ -25,19 +24,6 @@ exports.updateMe = async (req, res) => {
   await req.user.save();
   req.app.get('io')?.emit('profile:updated', req.user.toJSON());
   res.json({ user: req.user });
-=======
-/**
- * @route   GET /api/users/me
- * @desc    Lấy thông tin cá nhân
- * @access  Private
- */
-const getMe = (req, res) => {
-  res.status(200).json({
-    success: true,
-    user: req.user,
-    data: req.user
-  });
->>>>>>> 5e92e1bc351b7c2b8b675b3eb00ae45c91e81034
 };
 
 /**
@@ -97,112 +83,12 @@ const updateMe = async (req, res) => {
       message: 'Lỗi cập nhật thông tin: ' + error.message
     });
   }
-<<<<<<< HEAD
   const escaped = query.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const users = await User.find({
     _id: { $ne: req.user._id },
     $or: [{ username: { $regex: escaped, $options: 'i' } }, { email: { $regex: escaped, $options: 'i' } }, { displayName: { $regex: escaped, $options: 'i' } }],
   }).select('_id username displayName email avatar bio studentId isOnline lastSeen').sort({ username: 1, _id: 1 }).limit(20);
   res.json({ users });
-=======
-};
-
-/**
- * @route   GET /api/users/search?q=
- * @desc    Tìm kiếm người dùng theo từ khóa
- * @access  Private
- */
-const searchUsers = async (req, res) => {
-  try {
-    const query = req.query.q || req.query.search;
-    if (!query || typeof query !== 'string' || !query.trim()) {
-      return res.status(400).json({
-        success: false,
-        message: 'Vui lòng nhập từ khóa tìm kiếm.'
-      });
-    }
-
-    const escaped = query.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const regex = new RegExp(escaped, 'i');
-
-    const users = await User.find({
-      _id: { $ne: req.user._id },
-      $or: [{ username: regex }, { displayName: regex }, { email: regex }]
-    })
-      .select('_id username displayName email avatar bio isOnline lastSeen')
-      .sort({ username: 1 })
-      .limit(20);
-
-    res.status(200).json({
-      success: true,
-      count: users.length,
-      users,
-      data: users
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: 'Lỗi tìm kiếm người dùng: ' + error.message
-    });
-  }
-};
-
-/**
- * @route   GET /api/users
- * @desc    Lấy danh sách người dùng để tạo hội thoại
- * @access  Private
- */
-const getUsers = async (req, res) => {
-  try {
-    const { search, q, all, includeSelf } = req.query;
-    const query = (all === 'true' || all === '1' || includeSelf === 'true' || includeSelf === '1')
-      ? {}
-      : { _id: { $ne: req.user._id } };
-
-    const keyword = search || q;
-    if (keyword && keyword.trim()) {
-      const escaped = keyword.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const regex = new RegExp(escaped, 'i');
-      query.$or = [{ username: regex }, { displayName: regex }, { email: regex }];
-    }
-
-    const users = await User.find(query)
-      .select('_id username displayName email avatar bio isOnline lastSeen')
-      .limit(50);
-
-    const formattedUsers = users.map((u) => {
-      const uObj = u.toObject ? u.toObject() : { ...u };
-      return {
-        ...uObj,
-        id: u._id.toString(),
-        _id: u._id,
-        name: u.displayName || u.username,
-        displayName: u.displayName || u.username,
-        online: !!u.isOnline,
-        color: '#b52740'
-      };
-    });
-
-    res.status(200).json({
-      success: true,
-      count: formattedUsers.length,
-      users: formattedUsers,
-      data: formattedUsers
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: 'Lỗi lấy danh sách người dùng: ' + error.message
-    });
-  }
-};
-
-module.exports = {
-  getMe,
-  updateMe,
-  searchUsers,
-  getUsers
->>>>>>> 5e92e1bc351b7c2b8b675b3eb00ae45c91e81034
 };
 
 /**
@@ -241,3 +127,12 @@ const getUsers = async (req, res) => {
 
 
 exports.getUsers = getUsers;
+
+exports.searchUsers = async (req, res, next) => {
+  try {
+    const query = String(req.query.q || '').trim();
+    const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const users = await User.find({ _id: { $ne: req.user._id }, $or: [{ username: { $regex: escaped, $options: 'i' } }, { email: { $regex: escaped, $options: 'i' } }, { displayName: { $regex: escaped, $options: 'i' } }] }).limit(20);
+    res.json({ users, data: users });
+  } catch (error) { next(error); }
+};
