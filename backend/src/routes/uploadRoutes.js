@@ -18,7 +18,7 @@ router.use(protect);
  * @access  Private
  */
 router.post('/', (req, res) => {
-  upload.any()(req, res, (err) => {
+  upload.any()(req, res, async (err) => {
     if (err instanceof multer.MulterError) {
       if (err.code === 'LIMIT_FILE_SIZE') {
         return res.status(400).json({
@@ -44,6 +44,7 @@ router.post('/', (req, res) => {
       });
     }
 
+    try {
     const uploadedData = req.files.map((file) => {
       const category = getFileCategory(file.mimetype, file.originalname);
       return {
@@ -56,11 +57,17 @@ router.post('/', (req, res) => {
       };
     });
 
+    await require('../models/Upload').insertMany(req.files.map((file, index) => ({ owner: req.user._id, url: uploadedData[index].url, filename: file.filename, originalName: file.originalname, mimeType: file.mimetype, size: file.size, type: uploadedData[index].type })));
     res.status(201).json({
       success: true,
       message: 'Tải tệp lên thành công',
       data: uploadedData.length === 1 ? uploadedData[0] : uploadedData
     });
+    } catch (error) {
+      await Promise.allSettled((req.files || []).map(file => require('node:fs/promises').unlink(file.path)));
+      console.error(error);
+      res.status(500).json({ message: 'Không thể lưu tệp. Vui lòng thử lại.' });
+    }
   });
 });
 

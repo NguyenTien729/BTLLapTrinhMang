@@ -88,7 +88,7 @@ BTLLapTrinhMang/
 │   ├── .env.example                     # Biến môi trường mẫu
 │   └── package.json
 │
-├── ptitchat/                            # Ứng dụng Frontend React + Vite
+├── frontend/                            # Ứng dụng Frontend React + Vite
 │   ├── src/
 │   │   ├── App.jsx                      # Component chính (Chat, Nav, Modal, Themes)
 │   │   ├── styles.css                   # Toàn bộ CSS (Responsive, Dark/Light mode)
@@ -252,8 +252,8 @@ Server sẽ khởi chạy tại: **`http://localhost:5000`**
 Mở cửa sổ dòng lệnh thứ hai:
 
 ```bash
-# 1. Đi vào thư mục ptitchat
-cd ptitchat
+# 1. Đi vào thư mục frontend
+cd frontend
 
 # 2. Cài đặt thư viện giao diện
 npm install
@@ -302,7 +302,7 @@ npm test --prefix backend
 ### 2. Kiểm thử Frontend (2/2 Suites PASS)
 
 ```bash
-npm test --prefix ptitchat
+npm test --prefix frontend
 ```
 
 - Kiểm tra toàn diện UI: đăng nhập lỗi, chế độ demo, gửi tin nhắn, tạo nhóm, cập nhật hồ sơ cá nhân.
@@ -371,3 +371,8 @@ Tất cả các API yêu cầu gửi kèm header:
 ## 📜 Bản Quyền & Giấy Phép
 
 Dự án được xây dựng và phát triển phục vụ học tập và nghiên cứu trong khuôn khổ môn học **Lập trình mạng** tại **Học viện Công nghệ Bưu chính Viễn thông (PTIT)**.
+
+Tài khoản Email Mật khẩu mới
+walahi abc@gmail.com Ptit!a81b236a3787c3a5ac
+walahi2 abc1@gmail.com Ptit!d42e952c86109d2acb
+walahi3 abc3@gmail.com Ptit!b944a53d612a87ccd9

@@ -24,6 +24,8 @@ const conversationSchema = new mongoose.Schema(
         required: true
       }
     ],
+    acceptedMembers: { type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }], default: undefined },
+    directKey: { type: String, unique: true, sparse: true },
     admin: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User'

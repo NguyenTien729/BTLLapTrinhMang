@@ -42,7 +42,7 @@ const messageSchema = new mongoose.Schema(
     },
     type: {
       type: String,
-      enum: ['text', 'image', 'file'],
+      enum: ['text', 'image', 'video', 'file'],
       default: 'text'
     },
     text: {
@@ -100,6 +100,8 @@ const messageSchema = new mongoose.Schema(
 
 // Compound index for querying chat history with pagination
 messageSchema.index({ conversationId: 1, createdAt: -1 });
+messageSchema.index({ conversationId: 1, createdAt: -1, _id: -1 });
+messageSchema.index({ conversationId: 1, updatedAt: 1, _id: 1 });
 messageSchema.index({ conversationId: 1, sender: 1, clientTempId: 1 }, {
   unique: true, partialFilterExpression: { clientTempId: { $type: 'string' } },
 });

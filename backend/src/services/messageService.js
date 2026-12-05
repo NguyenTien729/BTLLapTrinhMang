@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const Message = require('../models/Message');
 const Conversation = require('../models/Conversation');
+const cursor = require('./messageCursor');
 const fail = (statusCode, message) => { throw Object.assign(new Error(message), { statusCode }); };
 const validId = value => mongoose.isObjectIdOrHexString(value);
 const populated = query => query.populate('sender', '_id username displayName avatar email')
@@ -22,31 +23,41 @@ async function createMessage({ conversationId, senderId, text = '', attachments 
   const key = { conversationId, sender: senderId, clientTempId };
   if (clientTempId) {
     const existing = await populated(Message.findOne(key));
-    if (existing) return existing.toClientJSON();
+    if (existing) { await require('./inboxService').acceptSender(conversationId, senderId); return existing.toClientJSON(); }
   }
-  const files = attachments.map(file => {
-    if (!file || typeof file.url !== 'string' || !/^\/uploads\/[a-zA-Z0-9_.-]+$/.test(file.url)) fail(400, 'Tệp đính kèm phải được tải lên trước.');
-    return { url: file.url, fileName: String(file.fileName || '').slice(0,255), mimeType: String(file.mimeType || ''), fileSize: Number(file.fileSize) || 0, fileType: file.fileType === 'image' ? 'image' : 'file' };
-  });
+  const files = await require('./uploadService').attachmentsFor(attachments, senderId);
   if (replyTo && (!validId(replyTo) || !await Message.exists({ _id: replyTo, conversationId }))) fail(400, 'Tin nhắn trả lời không tồn tại trong hội thoại.');
   let message;
   try {
     message = await Message.create({ ...key, text: text.trim(), attachments: files, replyTo,
-      type: files.length ? (files[0].fileType === 'image' ? 'image' : 'file') : 'text' });
+      type: files.length ? files[0].fileType : 'text' });
   } catch (error) {
     if (error.code !== 11000 || !clientTempId) throw error;
+    await require('./inboxService').acceptSender(conversationId, senderId);
     return (await populated(Message.findOne(key))).toClientJSON();
   }
+  await require('./inboxService').acceptSender(conversationId, senderId);
   await Conversation.updateOne({ _id: conversation._id, $or: [{ lastMessageAt: { $lte: message.createdAt } }, { lastMessage: null }] },
     { $set: { lastMessage: message._id, lastMessageAt: message.createdAt } });
   return (await populated(Message.findById(message._id))).toClientJSON();
 }
-async function getConversationMessages({ conversationId, userId, page = 1, limit = 30 }) {
+async function getConversationMessages({ conversationId, userId, before, limit = 30, since, until, after }) {
+  const syncedAt = new Date();
   await requireMember(conversationId, userId);
-  const pageNum = Math.max(1, parseInt(page,10)||1), limitNum = Math.min(100,Math.max(1,parseInt(limit,10)||30));
-  const total = await Message.countDocuments({ conversationId });
-  const messages = await populated(Message.find({ conversationId }).sort({ createdAt: -1, _id: -1 }).skip((pageNum-1)*limitNum).limit(limitNum));
-  return { conversationId, total, page: pageNum, totalPages: Math.ceil(total/limitNum), messages: messages.map(m=>m.toClientJSON()).reverse() };
+  const limitNum = Math.min(100,Math.max(1,parseInt(limit,10)||30));
+  if (since !== undefined) {
+    const start = new Date(since), end = until === undefined ? syncedAt : new Date(until);
+    if (!Number.isFinite(+start) || !Number.isFinite(+end) || start > end || end > syncedAt) fail(400, 'Mốc đồng bộ không hợp lệ.');
+    const filter = { conversationId, updatedAt: { $gte: start, $lte: end } };
+    if (after) filter.$and = [cursor.range(after, 'updatedAt', '$gt')];
+    const rows = await populated(Message.find(filter).sort({ updatedAt: 1, _id: 1 }).limit(limitNum + 1));
+    const hasMore = rows.length > limitNum, messages = rows.slice(0, limitNum);
+    return { conversationId, messages: messages.map(m => m.toClientJSON()), hasMore, nextCursor: hasMore ? cursor.encode(messages.at(-1), 'updatedAt') : null, syncedAt: end.toISOString() };
+  }
+  const filter = { conversationId, ...(before ? cursor.range(before) : {}) };
+  const rows = await populated(Message.find(filter).sort({ createdAt: -1, _id: -1 }).limit(limitNum + 1));
+  const hasMore = rows.length > limitNum, messages = rows.slice(0, limitNum);
+  return { conversationId, hasMore, nextCursor: hasMore ? cursor.encode(messages.at(-1)) : null, syncedAt: syncedAt.toISOString(), messages: messages.map(m=>m.toClientJSON()).reverse() };
 }
 async function ownMessage(messageId, userId, allowAdmin = false) {
   if (!validId(messageId)) fail(400, 'ID tin nhắn không hợp lệ.');
@@ -70,14 +81,21 @@ async function recallMessage({ messageId, userId }) {
   message.isRecall=true; message.recalledAt ||= new Date(); await message.save();
   return (await populated(Message.findById(message._id))).toClientJSON();
 }
-async function searchMessages({ userId, query, conversationId = null, page = 1, limit = 30 }) {
+async function searchMessages({ userId, query, conversationId = null, before, limit = 30, mode = 'substring' }) {
   if (typeof query !== 'string' || !query.trim() || query.length > 100) fail(400,'Từ khóa cần có 1–100 ký tự.');
   const filter = { isRecall:false, text: { $regex:query.trim().replace(/[.*+?^\u0024{}()|[\]\\]/g,'\\$&'), $options:'i' } };
+  if (!['text', 'substring'].includes(mode)) fail(400, 'Chế độ tìm kiếm không hợp lệ.');
+  if (mode === 'text') {
+    delete filter.text;
+    filter.$text = { $search: query.trim(), $caseSensitive: false, $diacriticSensitive: false };
+  }
   if (conversationId) { await requireMember(conversationId,userId); filter.conversationId=conversationId; }
   else filter.conversationId={ $in:(await Conversation.find({ members:userId }).select('_id')).map(c=>c._id) };
-  const pageNum=Math.max(1,parseInt(page,10)||1), limitNum=Math.min(50,Math.max(1,parseInt(limit,10)||30));
+  const limitNum=Math.min(50,Math.max(1,parseInt(limit,10)||30));
   const total=await Message.countDocuments(filter);
-  const messages=await populated(Message.find(filter).sort({ createdAt:-1, _id:-1 }).skip((pageNum-1)*limitNum).limit(limitNum));
-  return { total, page:pageNum, totalPages:Math.ceil(total/limitNum), messages:messages.map(m=>m.toClientJSON()) };
+  if (before) filter.$and = [cursor.range(before)];
+  const rows=await populated(Message.find(filter).sort({ createdAt:-1, _id:-1 }).limit(limitNum+1));
+  const hasMore=rows.length>limitNum,messages=rows.slice(0,limitNum);
+  return { total, hasMore, nextCursor:hasMore?cursor.encode(messages.at(-1)):null, messages:messages.map(m=>m.toClientJSON()) };
 }
 module.exports = { createMessage, getConversationMessages, editMessage, recallMessage, searchMessages, requireMember };

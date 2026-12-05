@@ -4,8 +4,6 @@ frontend/node_modules/
 frontend/dist/
 frontend/.npm-cache/
 .npm-cache/
-ptitchat/node_modules/
-ptitchat/dist/
 backend/uploads/*
 !backend/uploads/.gitkeep
 data/

@@ -11,16 +11,17 @@ const protect = async (req, res, next) => {
 
   if (
     req.headers.authorization &&
-    req.headers.authorization.startsWith('Bearer')
+    req.headers.authorization.startsWith('Bearer ')
   ) {
     try {
       token = req.headers.authorization.split(' ')[1];
       const decoded = jwt.verify(
         token,
-        process.env.JWT_SECRET || 'ptitchat_super_secret_jwt_key_2026_ptit_telecom'
+        process.env.JWT_SECRET,
+        { algorithms: ['HS256'], issuer: 'ptitchat', audience: 'ptitchat-client' }
       );
 
-      const userId = decoded.id || decoded.sub || decoded.userId;
+      const userId = decoded.sub;
 
       if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
         return res.status(401).json({

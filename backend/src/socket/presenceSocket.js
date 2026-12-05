@@ -1,4 +1,12 @@
 const User = require('../models/User');
+const Conversation = require('../models/Conversation');
+async function audience(userId) {
+  const conversations = await Conversation.find({ members: userId }).select('members');
+  return [...new Set([String(userId), ...conversations.flatMap(c => c.members.map(String))])];
+}
+function publish(io, userId, event, data) {
+  audience(userId).then(ids => io.to(ids.map(id => 'user:' + id)).emit(event, data)).catch(console.error);
+}
 
 // userId -> Set các socketId đang mở
 // Dùng Map để biết ai đang online. Một người mở nhiều tab thì có nhiều socketId.
@@ -12,7 +20,7 @@ const registerPresence = (io, socket) => {
   if (!onlineUsers.has(userId)) {
     onlineUsers.set(userId, new Set());
     // Chỉ lần đầu mở kết nối mới báo online cho mọi người
-    io.emit('user:online', { userId });
+    publish(io, userId, 'user:online', { userId });
   }
   onlineUsers.get(userId).add(socket.id);
 
@@ -20,7 +28,7 @@ const registerPresence = (io, socket) => {
   User.findByIdAndUpdate(userId, { isOnline: true }).catch(() => {});
 
   // Gửi danh sách đang online cho người vừa kết nối
-  socket.emit('presence:list', { onlineUserIds: [...onlineUsers.keys()] });
+  audience(userId).then(ids => { if(socket.connected) socket.emit('presence:list', { onlineUserIds: ids.filter(id => onlineUsers.has(id)) }); }).catch(console.error);
 
   socket.on('disconnect', () => {
     const sockets = onlineUsers.get(userId);
@@ -33,7 +41,7 @@ const registerPresence = (io, socket) => {
     onlineUsers.delete(userId);
     const lastSeen = new Date();
     User.findByIdAndUpdate(userId, { isOnline: false, lastSeen }).catch(() => {});
-    io.emit('user:offline', { userId, lastSeen });
+    publish(io, userId, 'user:offline', { userId, lastSeen });
   });
 };
 

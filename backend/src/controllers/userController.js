@@ -13,7 +13,7 @@ exports.updateMe = async (req, res) => {
   }
   if (body.avatar) {
     try {
-      if (/^\/uploads\/[a-zA-Z0-9_.-]+\.(png|jpe?g|gif|webp|bmp)$/i.test(body.avatar)) { /* Local uploaded image. */ }
+      if (/^\/uploads\/[a-zA-Z0-9_.-]+\.(png|jpe?g|gif|webp|bmp)$/i.test(body.avatar)) { const upload = await require('../services/uploadService').ownedUpload(body.avatar, req.user._id); if (upload.type !== 'image') throw new Error(); }
       else {
       const url = new URL(body.avatar);
       if (!['http:', 'https:'].includes(url.protocol)) throw new Error();

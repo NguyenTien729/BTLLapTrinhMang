@@ -3,8 +3,10 @@ const service=require('../services/messageService');
 const {publishMessage}=require('./events');
 module.exports=(io,socket)=>{
   const bind=(event,work)=>socket.on(event,async(data={},callback)=>{
-    try { const result=await work(data); if(typeof callback==='function')callback({success:true,data:result}); }
-    catch(error){if(typeof callback==='function')callback({success:false,message:error.message,statusCode:error.statusCode||500});}
+    try {
+      require('../middleware/socketRateLimit')(socket.userId);
+      const result=await work(data || {}); if(typeof callback==='function')callback({success:true,data:result}); }
+    catch(error){if(!error.statusCode || error.statusCode>=500) console.error(error); if(typeof callback==='function')callback({success:false,message:error.statusCode>=400&&error.statusCode<500?error.message:'Lỗi máy chủ. Vui lòng thử lại sau.',statusCode:error.statusCode||500});}
   });
   bind('conversation:join',async({conversationId})=>{
     const c=await service.requireMember(conversationId,socket.userId); await socket.join(String(c._id));
