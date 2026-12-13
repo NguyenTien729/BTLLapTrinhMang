@@ -5,16 +5,12 @@
 
 ## Thông tin nhóm
 
-| STT | Họ và tên        | MSSV       | Phụ trách                                                                      |
-| --- | ---------------- | ---------- | ------------------------------------------------------------------------------ |
-| 1   | Ngô Bùi Tùng     | B23DCCN900 | Fullstack, thiết kế CSDL, API hội thoại/tin nhắn, upload, tích hợp và kiểm thử |
-| 2   | Nguyễn Mạnh Tiến | B23DCCN820 | Backend, xác thực và quản lý người dùng                                        |
-| 3   | Trần Đăng Ninh   | B23DCCN634 | Backend, Socket.IO và trạng thái trực tuyến                                    |
-| 4   | Nguyễn Hoàng Sơn | B23DCCN721 | Frontend và giao diện người dùng                                               |
-
-Tên nhóm: Nhóm 13. Chủ đề: Ứng dụng nhắn tin thời gian thực PTITChat.
-Thông tin email thành viên cần được nhóm bổ sung trước khi nộp.
-Danh sách trên giữ nguyên từ dự án hiện tại; nhóm cần xác minh với giảng viên về giới hạn tối đa 3 sinh viên trong INSTRUCTION.md.
+| STT | Họ và tên        | MSSV       | Phụ trách                                     |
+| --- | ---------------- | ---------- | --------------------------------------------- |
+| 1   | Ngô Bùi Tùng     | B23DCCN900 | Thiết kế CSDL, API hội thoại/tin nhắn, upload |
+| 2   | Nguyễn Mạnh Tiến | B23DCCN820 | Backend, xác thực và quản lý người dùng       |
+| 3   | Trần Đăng Ninh   | B23DCCN634 | Backend, Socket.IO và trạng thái trực tuyến   |
+| 4   | Nguyễn Hoàng Sơn | B23DCCN721 | Frontend và giao diện người dùng              |
 
 ## Mô tả hệ thống
 
