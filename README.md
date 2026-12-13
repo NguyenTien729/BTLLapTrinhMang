@@ -1,378 +1,300 @@
 # PTITChat — Nhóm 13
 
-Ứng dụng nhắn tin dùng React + Vite + Tailwind CSS, Express, MongoDB/Mongoose, JWT/bcrypt, Socket.IO và Multer. Giao diện gọi chung backend MongoDB ở cổng 5000; tài khoản, hội thoại và lịch sử không còn phụ thuộc server mẫu cổng 3001.
+Đồ án môn Lập trình mạng, Học viện Công nghệ Bưu chính Viễn thông (PTIT).
+Ứng dụng nhắn tin thời gian thực với React, Express, MongoDB và Socket.IO.
 
-## Chạy tại máy
+## Thông tin nhóm
 
-Cần Node.js 22.13+ và MongoDB local hoặc MongoDB Atlas. Chạy các lệnh dưới đây từ thư mục gốc dự án.
+| STT | Họ và tên        | MSSV       | Phụ trách                                                                      |
+| --- | ---------------- | ---------- | ------------------------------------------------------------------------------ |
+| 1   | Ngô Bùi Tùng     | B23DCCN900 | Fullstack, thiết kế CSDL, API hội thoại/tin nhắn, upload, tích hợp và kiểm thử |
+| 2   | Nguyễn Mạnh Tiến | B23DCCN820 | Backend, xác thực và quản lý người dùng                                        |
+| 3   | Trần Đăng Ninh   | B23DCCN634 | Backend, Socket.IO và trạng thái trực tuyến                                    |
+| 4   | Nguyễn Hoàng Sơn | B23DCCN721 | Frontend và giao diện người dùng                                               |
 
-Terminal 1:
+Tên nhóm: Nhóm 13. Chủ đề: Ứng dụng nhắn tin thời gian thực PTITChat.
+Thông tin email thành viên cần được nhóm bổ sung trước khi nộp.
+Danh sách trên giữ nguyên từ dự án hiện tại; nhóm cần xác minh với giảng viên về giới hạn tối đa 3 sinh viên trong INSTRUCTION.md.
 
-# PTITChat — Ứng Dụng Nhắn Tin Thời Gian Thực (Realtime Chat Application)
+## Mô tả hệ thống
 
-> **Báo cáo Đồ án môn học: Lập trình mạng**  
-> **Học viện Công nghệ Bưu chính Viễn thông (PTIT)**  
-> **Hệ thống Chat Full-Stack:** Node.js (Express), MongoDB Atlas, Socket.IO, Multer, JWT, React (Vite).
+Client gọi REST API để đăng ký, đăng nhập, quản lý hồ sơ, hội thoại, bạn bè,
+lịch sử tin nhắn và tệp đính kèm. Socket.IO xác thực bằng JWT và đồng bộ tin nhắn,
+trạng thái đã đọc, đang nhập, online/offline và thông báo giữa các phiên.
+Express và Socket.IO dùng chung HTTP server cổng 5000; MongoDB lưu dữ liệu.
 
----
+![Kiến trúc hệ thống](statics/diagram.svg)
 
-## 👥 Danh Sách Thành Viên & Phân Công Nhiệm Vụ
+Chức năng chính:
 
-|  STT  | Họ và tên            |   Mã SV    |        Vai trò        | Nhiệm vụ đảm nhiệm chính                                                                                                                                                                                                                                                                                                                                    |
-| :---: | :------------------- | :--------: | :-------------------: | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **1** | **Ngô Bùi Tùng**     | B23DCCN900 | Fullstack / Team Lead | • Thiết kế CSDL (Mongoose Schemas: Conversation, Message, Soft Recall, Attachments)<br>• Xây dựng hệ thống RESTful API hội thoại, tin nhắn, tìm kiếm<br>• Tầng dịch vụ `messageService` dùng chung chống trùng tin (`clientTempId`)<br>• Module Upload đa phương tiện (Multer)<br>• Tích hợp hệ thống, đồng bộ MongoDB Atlas và viết Test Suite tự động API |
-| **2** | **Nguyễn Mạnh Tiến** | B23DCCN820 |    Backend / Auth     | • Module Xác thực & Quản lý người dùng (Đăng ký, Đăng nhập, JWT, Bcrypt)<br>• Schema `User`, `authMiddleware` phân quyền và bảo vệ route<br>• API quản lý thông tin cá nhân và tìm kiếm người dùng                                                                                                                                                          |
-| **3** | **Trần Đăng Ninh**   | B23DCCN634 |  Backend / Realtime   | • Thiết lập hạ tầng Realtime Socket.IO, xác thực JWT handshake<br>• Xử lý sự kiện tin nhắn thời gian thực (1-1, Nhóm, Sửa, Thu hồi, Typing indicator)<br>• Quản lý trạng thái hiện diện (Presence: Online / Offline)<br>• Bộ test case kiểm thử Socket.IO                                                                                                   |
-| **4** | **Nguyễn Hoàng Sơn** | B23DCCN721 |    Frontend UI/UX     | • Xây dựng giao diện ứng dụng React + Vite chuẩn nhận diện PTIT<br>• Tích hợp Chế độ Sáng / Tối (Light / Dark Mode) lưu trữ bền vững (`localStorage`)<br>• Bảng biểu tượng cảm xúc (Emoji Picker) đối xứng, cân đối<br>• Giao diện Đăng nhập 1-Click với 4 tài khoản nhóm mẫu<br>• Khung thông tin hội thoại mở rộng 350px phong cách Zalo Desktop          |
+- Đăng ký, đăng nhập bằng email và mật khẩu; quản lý hồ sơ.
+- Chat trực tiếp và chat nhóm; trả lời, sửa, thu hồi và tìm kiếm tin nhắn.
+- Chống trùng tin nhắn bằng clientTempId; đồng bộ khi kết nối lại.
+- Kết bạn, lời mời kết bạn và phân loại hội thoại Người lạ.
+- Gửi ảnh, video và tài liệu tối đa 25 MB/tệp; tải tệp có xác thực.
+- Hiển thị trạng thái trực tuyến, đang nhập, đã đọc và thông báo.
+- Giao diện sáng/tối.
 
----
+## Công nghệ sử dụng
 
-## 🚀 Tính Năng Nổi Bật
+| Thành phần | Công nghệ                                                 | Vai trò                                                     |
+| ---------- | --------------------------------------------------------- | ----------------------------------------------------------- |
+| Client     | React 19, Vite 6, Tailwind CSS 4                          | Giao diện web                                               |
+| Server     | Node.js 22, Express 4                                     | REST API và HTTP server                                     |
+| Realtime   | Socket.IO 4                                               | Sự kiện hai chiều, xác nhận và reconnect                    |
+| Database   | MongoDB 6, Mongoose 8                                     | Lưu người dùng, hội thoại, tin nhắn, bạn bè và metadata tệp |
+| Xác thực   | JWT, bcryptjs                                             | Token và băm mật khẩu                                       |
+| Upload     | Multer                                                    | Nhận tệp multipart/form-data                                |
+| Triển khai | Docker Compose, Nginx                                     | MongoDB, server và client                                   |
+| Kiểm thử   | Node test runner, Supertest, jsdom, mongodb-memory-server | API, realtime và React                                      |
 
-1. **Xác thực an toàn (Authentication)**: Đăng ký, đăng nhập bảo mật bằng mật khẩu băm `bcrypt` và cấp phát JSON Web Token (JWT HS256).
-2. **Nhắn tin thời gian thực (Socket.IO)**: Nhắn tin 1-1 và chat nhóm không có độ trễ, tự động cập nhật danh sách hội thoại và số tin nhắn chưa đọc.
-3. **Trạng thái hiện diện (Presence Tracking)**: Hiển thị chấm xanh trực tuyến và số lượng thành viên đang online tức thì.
-4. **Cơ chế chống trùng lặp tin nhắn (`clientTempId`)**: Đảm bảo tin nhắn gửi qua Socket.IO và REST API không bao giờ bị nhân đôi dữ liệu.
-5. **Thu hồi mềm (Soft Delete/Recall)**: Người gửi có thể thu hồi tin nhắn; nội dung sẽ tự động ẩn trên giao diện tất cả người nhận trong khi lịch sử vẫn được bảo toàn trong CSDL phục vụ quản trị.
-6. **Chỉnh sửa tin nhắn**: Cập nhật nội dung tin nhắn và phát tín hiệu `message:edited` tới tất cả thành viên trong phòng.
-7. **Đính kèm Tệp & Hình ảnh (Multer)**: Hỗ trợ gửi ảnh, tài liệu PDF, Office, file nén tối đa 25MB với tính năng xem trước trực tiếp.
-8. **Tìm kiếm hội thoại & tin nhắn**: Tra cứu nội dung tin nhắn theo từ khóa nhanh chóng trong từng cuộc hội thoại.
-9. **Giao diện người dùng hiện đại**:
-    - Chế độ Sáng / Tối (Light & Dark mode) tự động ghi nhớ, không giật màn hình khi tải lại (`F5`).
-    - Bảng emoji đối xứng, căn giữa tâm ô vuông với hiệu ứng phóng to hover đẹp mắt.
-    - Hỗ trợ nút đăng nhập 1 chạm (1-Click Login) cho 4 thành viên nhóm.
+## Cấu trúc dự án
 
----
-
-## 📂 Cấu Trúc Thư Mục Dự Án
-
-```
+```text
 BTLLapTrinhMang/
-├── backend/                             # Máy chủ Node.js + Express + Socket.IO
-│   ├── src/
-│   │   ├── config/
-│   │   │   └── db.js                    # Kết nối MongoDB Atlas (Mongoose)
-│   │   ├── controllers/
-│   │   │   ├── authController.js        # Đăng ký, đăng nhập JWT, hồ sơ me
-│   │   │   ├── conversationController.js# Quản lý cuộc trò chuyện 1-1 và nhóm
-│   │   │   ├── messageController.js     # Lấy lịch sử, gửi, sửa, thu hồi tin nhắn
-│   │   │   └── userController.js        # Tìm kiếm và danh sách người dùng
-│   │   ├── middleware/
-│   │   │   ├── authMiddleware.js        # Xác thực Bearer JWT & quyền hội thoại
-│   │   │   └── uploadMiddleware.js      # Multer xử lý tải ảnh & tài liệu
-│   │   ├── models/
-│   │   │   ├── Conversation.js          # Mongoose Schema Hội thoại
-│   │   │   ├── Message.js               # Mongoose Schema Tin nhắn
-│   │   │   └── User.js                  # Mongoose Schema Người dùng & bcrypt
-│   │   ├── routes/
-│   │   │   ├── authRoutes.js            # /api/auth
-│   │   │   ├── conversationRoutes.js    # /api/conversations
-│   │   │   ├── messageRoutes.js         # /api/messages
-│   │   │   ├── uploadRoutes.js          # /api/uploads
-│   │   │   └── userRoutes.js            # /api/users
-│   │   ├── seeds/
-│   │   │   └── seedData.js              # Script khởi tạo 4 tài khoản và dữ liệu mẫu
-│   │   ├── services/
-│   │   │   └── messageService.js        # Dịch vụ lưu tin nhắn dùng chung (Idempotency)
-│   │   ├── socket/
-│   │   │   ├── authSocket.js            # Middleware xác thực JWT cho Socket.IO
-│   │   │   ├── chatSocket.js            # Sự kiện tin nhắn, gõ phím, sửa, thu hồi
-│   │   │   ├── presenceSocket.js        # Trạng thái Online / Offline
-│   │   │   └── index.js                 # Điểm kết nối Socket.IO
-│   │   ├── tests/
-│   │   │   ├── api.test.js              # 26 test cases kiểm thử REST API
-│   │   │   └── socket.test.js           # 9 test cases kiểm thử Socket.IO
-│   │   └── app.js                       # Cấu hình Express, CORS, Static uploads
-│   ├── uploads/                         # Thư mục lưu trữ tệp đính kèm người dùng
-│   ├── server.js                        # File khởi động Server HTTP & WebSocket
-│   ├── .env.example                     # Biến môi trường mẫu
-│   └── package.json
-│
-├── frontend/                            # Ứng dụng Frontend React + Vite
-│   ├── src/
-│   │   ├── App.jsx                      # Component chính (Chat, Nav, Modal, Themes)
-│   │   ├── styles.css                   # Toàn bộ CSS (Responsive, Dark/Light mode)
-│   │   ├── storage.js                   # API Client, Socket listener, Local storage
-│   │   ├── data.js                      # Helpers dữ liệu & tiện ích thời gian
-│   │   └── main.jsx                     # Điểm gắn React DOM
-│   ├── tests/
-│   │   ├── app.test.js                  # Test giao diện và chức năng phía client
-│   │   └── server.test.js               # Test tích hợp Client - Server
-│   ├── index.html                       # HTML gốc với Anti-flicker Theme Script
-│   ├── vite.config.js                   # Cấu hình Vite & Reverse Proxy (/api, /socket.io)
-│   └── package.json
-│
-├── PTITChat.postman_collection.json     # Bộ Postman Collection kiểm thử đầy đủ API
-├── docker-compose.yml                   # Cấu hình khởi chạy nhanh MongoDB / App bằng Docker
-└── README.md                            # Tài liệu hướng dẫn sử dụng và báo cáo đồ án
+├── README.md
+├── INSTRUCTION.md             # Nguyên bản hướng dẫn của giảng viên
+├── .gitignore
+├── .env.example               # Cấu hình Docker Compose
+├── docker-compose.yml
+├── statics/
+│   ├── diagram.svg            # Sơ đồ kiến trúc
+│   └── screenshots/           # Bổ sung ảnh demo thực tế trước khi nộp
+└── source/
+    ├── .gitignore
+    ├── client/
+    │   ├── README.md
+    │   ├── src/               # components, hooks, pages, services, utils
+    │   ├── tests/
+    │   ├── package.json
+    │   ├── package-lock.json
+    │   ├── vite.config.js
+    │   ├── Dockerfile
+    │   └── nginx.conf
+    ├── server/
+    │   ├── README.md
+    │   ├── src/               # config, controllers, middleware, models,
+    │   │                      # routes, services, socket, seeds, tests
+    │   ├── config/
+    │   ├── test/
+    │   ├── uploads/           # Dữ liệu runtime, không commit
+    │   ├── demo-server/       # Server legacy, không dùng cho ứng dụng chính
+    │   ├── server.js
+    │   ├── .env.example
+    │   ├── package.json
+    │   ├── package-lock.json
+    │   └── Dockerfile
+    └── tools/
+        └── PTITChat.postman_collection.json
 ```
 
----
+Các tên service Docker `backend` và `frontend` được giữ để Nginx tiếp tục phân giải
+đúng địa chỉ nội bộ. Đường dẫn mã nguồn là source/server và source/client.
 
-## 🛠 Hướng Dẫn Cài Đặt & Chạy Ứng Dụng
+## Hướng dẫn chạy dự án
 
-### 1. Yêu Cầu Môi Trường
+### 1. Chuẩn bị
 
-- **Node.js**: Phiên bản 20.x hoặc 22.x LTS trở lên.
-- **npm**: Phiên bản 10.x trở lên.
-- **MongoDB**: Đã có sẵn MongoDB Atlas (theo chuỗi kết nối nhóm đã cấu hình) hoặc MongoDB Server cài tại máy (`localhost:27017`).
+Clone repository của nhóm và mở terminal tại thư mục gốc BTLLapTrinhMang.
+Cần Node.js 22.13 trở lên, npm và MongoDB local/Atlas; hoặc Docker có Compose v2.
+Các lệnh dưới đây dùng PowerShell. Nếu PowerShell chặn npm.ps1, dùng npm.cmd.
 
----
-
-### 2. Cài Đặt & Khởi Chạy Backend
-
-Mở cửa sổ dòng lệnh thứ nhất:
-
-```bash
-# 1. Đi vào thư mục backend
-cd backend
-npm.cmd ci
-if (!(Test-Path .env)) { Copy-Item .env.example .env }
-node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
-```
-
-Điền chuỗi ngẫu nhiên vừa tạo vào `JWT_SECRET` trong `backend/.env`. Đặt `MONGO_URI` tới MongoDB của bạn, mặc định `mongodb://127.0.0.1:27017/ptitchat`. Giữ `.env` hiện có nếu đã cấu hình. Sau đó:
+### 2. Chạy server local
 
 ```powershell
-npm.cmd run dev
+cd source/server
+npm ci
+Copy-Item .env.example .env
 ```
 
-Nếu có Docker và muốn chỉ chạy MongoDB local, mở terminal tại thư mục gốc sau khi cấu hình `backend/.env`:
+Sửa source/server/.env:
 
-```powershell
-docker compose --env-file backend/.env up -d mongodb
+```dotenv
+PORT=5000
+MONGO_URI=mongodb://127.0.0.1:27017/ptitchat
+JWT_SECRET=replace-this-with-a-random-secret-of-at-least-32-bytes
+CLIENT_ORIGIN=http://localhost:5173
 ```
 
-Terminal 2:
+Thay JWT_SECRET bằng chuỗi ngẫu nhiên riêng ít nhất 32 byte. Với Atlas, dùng URI
+của bạn và cấu hình quyền truy cập tương ứng. Khởi động MongoDB trước, sau đó:
 
 ```powershell
-cd frontend
-npm.cmd ci
-npm.cmd run dev
+npm run dev
 ```
 
-Mở `http://localhost:5173`. Đăng ký hai tài khoản với hai email khác nhau; mật khẩu từ 8 ký tự, tối đa 72 byte. Dùng hai trình duyệt hoặc một cửa sổ ẩn danh để thử chat. Dữ liệu demo trong trình duyệt/server JSON cũ không được tự động chuyển thành tài khoản MongoDB.
+Kiểm tra tại http://localhost:5000/api/health. Dùng npm start để chạy không watch.
+Không có tài khoản mẫu mặc định; có thể đăng ký trực tiếp từ giao diện.
 
-Nếu terminal máy hiện tại chưa nhận `node`/`npm`, chạy `$env:Path = "C:\Users\Lenovo\npm;$env:Path"` trước các lệnh npm. Máy khác dùng đường dẫn cài Node.js của máy đó.
+### 3. Chạy client local
 
-Tùy chọn: `npm.cmd run seed` trong `backend` bổ sung bốn tài khoản mẫu và nhóm 13 mà không xóa dữ liệu hiện có. Các tài khoản mới có email `tung@ptit.edu.vn`, `tien@ptit.edu.vn`, `son@ptit.edu.vn`, `ninh@ptit.edu.vn`, mật khẩu `password123`. `npm.cmd run demo` thử luồng realtime với ba tài khoản demo mới khi backend đang chạy.
-
-## Cách sử dụng
-
-- Đăng nhập bằng email. Đăng xuất hoặc JWT hết hạn sẽ xóa phiên và trở về màn hình đăng nhập.
-- Chọn cuộc trò chuyện mới, tìm người dùng bằng tên/email để chat riêng. Tạo nhóm bằng cách chọn ít nhất hai người khác.
-- Gửi tin nhắn, ảnh và tệp (tối đa 25 MB mỗi tệp). Ảnh đại diện tối đa 1 MB. Tệp được tải lên bằng Multer trước khi gửi metadata tin nhắn.
-- Dùng nút **Trả lời**, **Sửa**, **Thu hồi** dưới tin nhắn. Thu hồi giữ bản ghi trong database và ẩn nội dung khỏi kết quả gửi về client.
-- **Đã gửi** xuất hiện khi máy chủ xác nhận. **Đã xem** xuất hiện sau khi ít nhất một người nhận mở hội thoại và gửi xác nhận đọc các tin đã tải.
-- Tìm kiếm trong hội thoại gọi API MongoDB, có phân trang. Nút tải tin cũ lấy các trang lịch sử trước đó.
-- Tin mới ở hội thoại khác hiện thông báo trong ứng dụng. Có thể tắt thông báo từng hội thoại.
-- Tin gửi khi mất kết nối được giữ trong hàng chờ của tài khoản trong `sessionStorage`. Khi kết nối lại, client gửi lại cùng `clientTempId`; unique index trên `(conversationId, sender, clientTempId)` ngăn tạo thêm bản ghi. Đóng hẳn phiên trình duyệt có thể làm mất hàng chờ chưa gửi.
-
-## Kiểm thử
-
-Cài dependencies của cả `backend` và `frontend` trước khi chạy test giao diện tích hợp.
+Mở terminal thứ hai từ thư mục gốc:
 
 ```powershell
-cd backend
-npm.cmd test
-npm.cmd run test:socket
-cd ../frontend
-npm.cmd test
-npm.cmd run build
+cd source/client
+npm ci
+npm run dev
 ```
 
-Các test tích hợp khởi động MongoDB tạm với database tên ngẫu nhiên, không dùng `backend/.env` và không xóa dữ liệu ứng dụng. Lần đầu công cụ tải MongoDB vào `.mongodb-binaries/`, cần Internet; các lần sau dùng bản đã lưu. Có thể đặt `MONGODB_URI_TEST` để dùng MongoDB có sẵn, test vẫn tạo database riêng.
+Mở http://localhost:5173. Vite proxy /api, /uploads và /socket.io đến server cổng 5000.
+Nếu Vite chọn cổng khác do cổng bận, cập nhật CLIENT_ORIGIN và khởi động lại server.
 
-Test kiểm tra xác thực, quyền nhóm, HTTP ↔ Socket.IO, gửi đồng thời cùng mã chống trùng, đã xem, sửa/thu hồi/trả lời, upload, reconnect, nhiều tab và thao tác React với backend thật. Test UI mô phỏng mất ACK sau khi database đã lưu rồi kết nối lại và xác nhận chỉ có một tin nhắn.
+### 4. Chạy Docker
 
-## Chạy cả hệ thống bằng Docker Compose
+Từ thư mục gốc, tạo .env nếu chưa có:
 
 ```powershell
-if (!(Test-Path .env)) { Copy-Item .env.example .env }
+Copy-Item .env.example .env
 ```
 
-Điền secret ngẫu nhiên ít nhất 32 byte vào `JWT_SECRET` của `.env` ở thư mục gốc. Giữ file nếu đã tồn tại. Sau đó:
+Đặt JWT_SECRET riêng trong .env, giữ CLIENT_ORIGIN=http://localhost:8080 rồi chạy:
 
 ```powershell
+docker compose config --quiet
 docker compose up --build -d
 ```
 
-Mở `http://localhost:8080`. Compose chạy MongoDB, backend và frontend Nginx; Nginx chuyển tiếp `/api`, `/uploads`, `/socket.io` tới backend. Volumes `mongo_data` và `uploads` giữ database và tệp khi khởi động lại container. Có thể chạy hai tài khoản từ hai máy qua `http://<IP-máy-chủ>:8080`; đặt `CLIENT_ORIGIN` trong `.env` theo địa chỉ frontend rồi khởi động lại backend nếu cần. Docker chưa được kiểm tra chạy trên máy hiện tại vì chưa có lệnh Docker.
+Mở http://localhost:8080. Compose chạy MongoDB, backend cổng 5000 và frontend
+Nginx cổng 8080. MongoDB và uploads dùng named volume để giữ dữ liệu qua lần khởi động.
+Không cần cấu hình source/server/.env khi chạy bằng Compose.
 
-## API và realtime
-
-Các API riêng tư dùng `Authorization: Bearer <token>`. JWT HS256 có `sub`, `iss=ptitchat`, `aud=ptitchat-client`, thời hạn 1 ngày; Socket.IO dùng cùng quy tắc qua `auth: { token }`.
-
-| Method         | Endpoint                                        | Mục đích                                   |
-| -------------- | ----------------------------------------------- | ------------------------------------------ |
-| POST           | `/api/auth/register`, `/api/auth/login`         | Đăng ký, đăng nhập                         |
-| GET / PUT      | `/api/users/me`                                 | Đọc / sửa hồ sơ                            |
-| GET            | `/api/users/search?q=`                          | Tìm tên hoặc email                         |
-| GET            | `/api/users`                                    | Danh bạ                                    |
-| GET / POST     | `/api/conversations`                            | Danh sách / tạo chat riêng (`recipientId`) |
-| POST           | `/api/conversations/group`                      | Tạo nhóm (`name`, `members`)               |
-| PATCH          | `/api/conversations/:id`                        | Sửa nhóm và quản lý thành viên             |
-| GET            | `/api/messages/:conversationId?page=1&limit=30` | Lịch sử                                    |
-| POST           | `/api/messages`                                 | Gửi tin, dùng chung service với Socket.IO  |
-| PATCH / DELETE | `/api/messages/:id`                             | Sửa / thu hồi mềm                          |
-| GET            | `/api/messages/search?q=&conversationId=`       | Tìm tin nhắn có kiểm tra quyền             |
-| POST           | `/api/uploads`                                  | Tải tệp dạng multipart, field `file`       |
-
-Client gửi các event `conversation:join`, `conversation:leave`, `message:send`, `message:edit`, `message:revoke`, `message:seen`, `typing:start`, `typing:stop`. Server phát `message:new`, `message:edited`, `message:revoked`, `message:seen`, `notification:new`, `user:online`, `user:offline`, `presence:list`, `conversation:updated`, `conversation:removed`, `profile:updated`, `user:new`, `auth:expired`.
-
-Mỗi tài khoản có room `user:<id>` để nhận cập nhật ở mọi tab; room hội thoại dùng cho typing. Quyền thành viên được kiểm tra với mọi thao tác. Sau khi xóa thành viên, server loại socket khỏi room hội thoại và dừng phát tin qua room riêng của người đó. Online/offline tính theo số socket còn mở của tài khoản.
-
-`backend/demo-server` được giữ như mã tham khảo cũ và chỉ chạy bằng `npm run server:legacy`. Lệnh `npm run server`, `npm start`, `npm run dev` đều dùng backend MongoDB thống nhất.
-
-# 2. Cài đặt các gói phụ thuộc
-
-npm install
-
-# 3. Tạo file cấu hình môi trường từ mẫu
-
-cp .env.example .env
-
-# Trên Windows PowerShell:
-
-# Copy-Item .env.example .env
-
-# 4. Khởi chạy server ở chế độ phát triển
-
-npm run dev
-
-````
-
-Server sẽ khởi chạy tại: **`http://localhost:5000`**
-*(CSDL MongoDB Atlas đã tự động kết nối và đồng bộ các tài khoản của nhóm)*.
-
----
-
-### 3. Cài Đặt & Khởi Chạy Frontend (PTITChat)
-
-Mở cửa sổ dòng lệnh thứ hai:
-
-```bash
-# 1. Đi vào thư mục frontend
-cd frontend
-
-# 2. Cài đặt thư viện giao diện
-npm install
-
-# 3. Chạy giao diện phát triển Vite
-npm run dev
-````
-
-Mở trình duyệt truy cập: **`http://localhost:5173`**
-
----
-
-### 4. Tài Khoản Thử Nghiệm Mẫu (1-Click Login)
-
-Tại màn hình đăng nhập, bạn có thể bấm trực tiếp vào các nút tài khoản đã seed sẵn:
-
-| Tên người dùng       |    Username    |   Mật khẩu    | Vai trò trong nhóm |
-| :------------------- | :------------: | :-----------: | :----------------- |
-| **Ngô Bùi Tùng**     |  `ngotung05`   | `password123` | Trưởng nhóm        |
-| **Nguyễn Mạnh Tiến** | `nguyentien05` | `password123` | Thành viên         |
-| **Nguyễn Hoàng Sơn** |  `hoangson05`  | `password123` | Thành viên         |
-| **Trần Đăng Ninh**   |  `tranninh05`  | `password123` | Thành viên         |
-
----
-
-## 🧪 Kiểm Thử Tự Động (Automated Testing)
-
-Toàn bộ hệ sinh thái dự án đã được bao phủ bởi các bộ kiểm thử tự động toàn diện:
-
-### 1. Kiểm thử Backend (35/35 Test Cases PASS)
-
-Bao gồm 26 test REST API (`api.test.js`) và 9 test Socket.IO (`socket.test.js`):
-
-```bash
-npm test --prefix backend
+```powershell
+docker compose logs -f backend
+docker compose down
 ```
 
-- Xác thực đăng ký, đăng nhập, bảo mật JWT.
-- Phân quyền hội thoại (chặn người ngoài truy cập/gửi tin nhắn).
-- Chống tạo trùng lặp hội thoại 1-1.
-- Chống trùng lặp tin nhắn (`clientTempId`).
-- Thu hồi mềm tin nhắn và ẩn nội dung trên API.
-- Tải tệp lên bằng Multer và chặn tệp vượt dung lượng/sai định dạng.
-- Broadcast tin nhắn và thông báo thời gian thực qua phòng Socket.IO.
+### 5. Build và kiểm thử
 
-### 2. Kiểm thử Frontend (2/2 Suites PASS)
+Từ thư mục gốc:
 
-```bash
-npm test --prefix frontend
+```powershell
+cd source/server
+npm ci
+npm test
+npm run test:socket
+cd ../client
+npm ci
+npm test
+npm run build
 ```
 
-- Kiểm tra toàn diện UI: đăng nhập lỗi, chế độ demo, gửi tin nhắn, tạo nhóm, cập nhật hồ sơ cá nhân.
-- Kiểm tra tích hợp REST Authentication, tải tệp đính kèm và nhận dữ liệu thời gian thực.
+Test tích hợp dùng MongoDB tạm với tên database riêng. Lần chạy đầu cần tải binary
+MongoDB vào .mongodb-binaries ở gốc; hoặc đặt MONGODB_URI_TEST đến MongoDB phục vụ
+kiểm thử. Test frontend tích hợp cần dependencies của cả client và server.
 
----
+Bộ test mặc định bao gồm test legacy test/chat-server.test.mjs; module legacy dùng
+cùng dependencies ở source/server. Server legacy chạy bằng npm run server:legacy
+từ source/server, mặc định cổng 3001; không cần cho ứng dụng chính.
+Dùng npm run test:all để chạy bộ mặc định và bộ socket trong src/tests.
 
-## 📖 Chi Tiết Danh Sách API (REST API Reference)
+## Giao tiếp và giao thức
 
-Tất cả các API yêu cầu gửi kèm header:  
-`Authorization: Bearer <TOKEN_JWT>` _(ngoại trừ các endpoint đăng ký/đăng nhập)_.
+REST API dùng HTTP với JSON; upload dùng multipart/form-data. Các endpoint bảo vệ
+yêu cầu Authorization: Bearer <JWT>. Socket.IO dùng auth.token trong handshake;
+Socket.IO có thể dùng WebSocket hoặc HTTP long-polling tùy quá trình kết nối.
 
-### 1. Nhóm Xác Thực & Người Dùng (`/api/auth` & `/api/users`)
+| Method            | Endpoint                         | Input chính                                     | Output / mục đích         |
+| ----------------- | -------------------------------- | ----------------------------------------------- | ------------------------- |
+| GET               | /api/health                      | Không                                           | Trạng thái server         |
+| POST              | /api/auth/register               | username, email, password, displayName          | Tài khoản và token        |
+| POST              | /api/auth/login                  | email, password                                 | Tài khoản và token        |
+| GET               | /api/auth/me                     | Bearer token                                    | Người dùng hiện tại       |
+| GET / PATCH / PUT | /api/users/me                    | Token, hồ sơ khi cập nhật                       | Hồ sơ người dùng          |
+| GET               | /api/users và /api/users/search  | q khi tìm kiếm                                  | Danh sách người dùng      |
+| GET / POST        | /api/conversations               | Dữ liệu hội thoại trực tiếp khi tạo             | Danh sách hoặc hội thoại  |
+| POST              | /api/conversations/group         | Dữ liệu tên nhóm, thành viên                    | Nhóm chat                 |
+| PATCH             | /api/conversations/:id           | Thông tin nhóm/thành viên                       | Hội thoại đã cập nhật     |
+| GET               | /api/messages/:conversationId    | Tham số phân trang                              | Lịch sử tin nhắn          |
+| POST              | /api/messages                    | conversationId, text, attachments, clientTempId | Tin nhắn mới              |
+| PATCH / DELETE    | /api/messages/:id                | text khi sửa                                    | Sửa hoặc thu hồi tin nhắn |
+| GET               | /api/messages/search             | q và điều kiện hội thoại                        | Tin nhắn phù hợp          |
+| POST              | /api/uploads                     | Tệp multipart                                   | Metadata và URL tệp       |
+| GET               | /uploads/:filename               | Token và quyền truy cập                         | Nội dung tệp              |
+| GET               | /api/friends                     | Token                                           | Danh sách bạn bè          |
+| GET / POST        | /api/friends/requests            | recipientId khi gửi                             | Lời mời kết bạn           |
+| POST              | /api/friends/requests/:id/accept | Token                                           | Chấp nhận lời mời         |
+| DELETE            | /api/friends/requests/:id        | Token                                           | Hủy hoặc từ chối lời mời  |
+| DELETE            | /api/friends/:userId             | Token                                           | Hủy kết bạn               |
 
-| Method  | Endpoint               | Chức năng                                                  |
-| :-----: | :--------------------- | :--------------------------------------------------------- |
-| `POST`  | `/api/auth/register`   | Đăng ký tài khoản mới (`username`, `password`, `name`)     |
-| `POST`  | `/api/auth/login`      | Đăng nhập hệ thống, trả về Token JWT và thông tin user     |
-|  `GET`  | `/api/auth/me`         | Lấy thông tin tài khoản đang đăng nhập                     |
-| `PATCH` | `/api/auth/me`         | Cập nhật hồ sơ (Họ tên, email, bio, mã SV, avatar)         |
-|  `GET`  | `/api/users`           | Danh sách người dùng hệ thống (hỗ trợ tham số `?all=true`) |
-|  `GET`  | `/api/users/search?q=` | Tìm kiếm người dùng theo username hoặc tên hiển thị        |
+| Sự kiện Socket.IO                           | Chiều           | Nội dung                        |
+| ------------------------------------------- | --------------- | ------------------------------- |
+| conversation:join / conversation:leave      | Client → Server | Tham gia/rời room hội thoại     |
+| message:send                                | Client → Server | Gửi tin, có callback xác nhận   |
+| message:new                                 | Server → Client | Tin nhắn mới                    |
+| message:edit / message:revoke               | Client → Server | Sửa/thu hồi tin                 |
+| message:edited / message:revoked            | Server → Client | Đồng bộ sửa/thu hồi             |
+| message:seen                                | Hai chiều       | Cập nhật trạng thái đã đọc      |
+| typing:start / typing:stop                  | Hai chiều       | Trạng thái đang nhập            |
+| presence:list                               | Server → Client | Danh sách người dùng trực tuyến |
+| user:online / user:offline                  | Server → Client | Thay đổi trạng thái hiện diện   |
+| conversation:updated / conversation:removed | Server → Client | Thay đổi hội thoại              |
+| friends:changed                             | Server → Client | Yêu cầu đồng bộ quan hệ bạn bè  |
+| notification:new                            | Server → Client | Thông báo tin nhắn              |
+| auth:expired                                | Server → Client | Token hết hạn, ngắt kết nối     |
 
-### 2. Nhóm Hội Thoại (`/api/conversations`)
+Bộ Postman ở source/tools/PTITChat.postman_collection.json được giữ từ dự án cũ;
+đối chiếu route trong source/server/src/routes khi bổ sung request mới.
 
-| Method  | Endpoint                   | Chức năng                                             |
-| :-----: | :------------------------- | :---------------------------------------------------- |
-|  `GET`  | `/api/conversations`       | Lấy toàn bộ danh sách cuộc trò chuyện của người dùng  |
-| `POST`  | `/api/conversations`       | Tạo hoặc lấy hội thoại 1-1 (tự deduplicate nếu đã có) |
-| `POST`  | `/api/conversations/group` | Tạo nhóm chat mới (`name`, `members`, `avatar`)       |
-| `PATCH` | `/api/conversations/:id`   | Sửa tên nhóm, thêm/xóa thành viên, rời khỏi nhóm      |
+## Kết quả thực nghiệm
 
-### 3. Nhóm Tin Nhắn (`/api/messages`)
+Kiểm tra sau khi chuyển cấu trúc ngày 13/12/2026 (Node.js 22.20.0):
 
-|  Method  | Endpoint                        | Chức năng                                                          |
-| :------: | :------------------------------ | :----------------------------------------------------------------- |
-|  `GET`   | `/api/messages/:conversationId` | Lấy lịch sử tin nhắn của cuộc trò chuyện (phân trang)              |
-|  `POST`  | `/api/messages`                 | Gửi tin nhắn mới (hỗ trợ text, attachments, replyTo, clientTempId) |
-| `PATCH`  | `/api/messages/:id`             | Sửa nội dung tin nhắn đã gửi                                       |
-| `DELETE` | `/api/messages/:id`             | Thu hồi mềm tin nhắn (`isRecall: true`)                            |
-|  `GET`   | `/api/messages/search?q=`       | Tìm kiếm tin nhắn theo từ khóa                                     |
+| Kiểm tra                 | Kết quả                              |
+| ------------------------ | ------------------------------------ |
+| Client npm run build     | Đạt                                  |
+| Client npm test          | 11/11 test đạt                       |
+| Server npm run test:all  | 42/45 test đạt                       |
+| File đã chuyển           | Đủ 118 file được Git theo dõi        |
+| Liên kết Markdown nội bộ | Đạt                                  |
+| Docker runtime           | Chưa chạy: môi trường chưa có Docker |
 
-### 4. Nhóm Tải Lên Đa Phương Tiện (`/api/uploads`)
+Ba test chưa đạt ở source/server/test/auth.test.js: hai test đăng ký mock
+User.exists/User.create trong khi controller dùng findOne và instance.save;
+test hồ sơ mock findById bằng Promise thay vì query có select.
+Bộ test này cũng còn giả định khác về chuẩn hóa username và kiểm tra mật khẩu.
+Chưa sửa nghiệp vụ tài khoản hoặc viết lại bộ test này trong lần chuyển cấu trúc.
 
-| Method | Endpoint       |       Định dạng       | Chức năng                                 |
-| :----: | :------------- | :-------------------: | :---------------------------------------- |
-| `POST` | `/api/uploads` | `multipart/form-data` | Tải lên hình ảnh / tài liệu (tối đa 25MB) |
+Kịch bản demo để nhóm ghi nhận kết quả trên môi trường của mình:
 
----
+1. Đăng ký hai tài khoản bằng hai phiên trình duyệt, đăng nhập và tìm người dùng.
+2. Gửi lời mời kết bạn, chấp nhận và tạo hội thoại trực tiếp.
+3. Gửi tin nhắn hai chiều, kiểm tra đang nhập, đã đọc, sửa và thu hồi.
+4. Tạo nhóm, quản lý thành viên và gửi ảnh/video/tài liệu.
+5. Ngắt rồi nối mạng, kiểm tra đồng bộ và không nhân đôi tin nhắn.
+6. Khởi động bằng Docker và kiểm tra dữ liệu còn sau docker compose down/up.
 
-## ⚡ Các Sự Kiện Socket.IO (Realtime Events)
+Bổ sung ảnh chụp thật vào statics/screenshots cùng môi trường, ngày chạy và kết quả.
+Không coi danh sách kịch bản trên là bằng chứng kiểm thử đã đạt.
 
-| Sự kiện            |      Chiều      | Mô tả                                                 |
-| :----------------- | :-------------: | :---------------------------------------------------- |
-| `connection`       | Client ⇄ Server | Xác thực JWT trong `socket.handshake.auth.token`      |
-| `message`          | Server → Client | Phát tin nhắn mới đến các thành viên trong hội thoại  |
-| `typing`           | Client ⇄ Server | Phát tín hiệu người dùng đang soạn tin nhắn           |
-| `message:edited`   | Server → Client | Cập nhật nội dung tin nhắn đã sửa tới phòng chat      |
-| `message:recalled` | Server → Client | Thông báo thu hồi tin nhắn tới các người nhận         |
-| `presence:list`    | Server → Client | Gửi danh sách toàn bộ ID người dùng đang Online       |
-| `user:online`      | Server → Client | Báo hiệu có người dùng vừa kết nối trực tuyến         |
-| `user:offline`     | Server → Client | Báo hiệu người dùng vừa ngắt kết nối (kèm `lastSeen`) |
+## Hướng phát triển thêm
 
----
+- Bổ sung gọi điện thoại/video bằng WebRTC.
+- Lưu tệp trên object storage và hỗ trợ triển khai nhiều server với adapter dùng chung.
+- Bổ sung CI để tự động chạy kiểm thử và build.
 
-## 📜 Bản Quyền & Giấy Phép
+## Ghi chú
 
-Dự án được xây dựng và phát triển phục vụ học tập và nghiên cứu trong khuôn khổ môn học **Lập trình mạng** tại **Học viện Công nghệ Bưu chính Viễn thông (PTIT)**.
+- Giữ nguyên INSTRUCTION.md của repository mẫu.
+- Không commit .env, token, mật khẩu, uploads, node_modules hoặc cache MongoDB.
+- Tài liệu module: [client](source/client/README.md), [server](source/server/README.md).
+- Chi tiết triển khai: [bạn bè](source/server/FRIENDS.md),
+  [hiệu năng](source/server/PERFORMANCE.md), [bảo mật](source/server/SECURITY.md).
 
-Tài khoản Email Mật khẩu mới
-walahi abc@gmail.com Ptit!a81b236a3787c3a5ac
-walahi2 abc1@gmail.com Ptit!d42e952c86109d2acb
-walahi3 abc3@gmail.com Ptit!b944a53d612a87ccd9
+## Tài liệu tham khảo
+
+- [Repository mẫu môn học](https://github.com/hungdn1701/jnp-project-starter)
+- [Hướng dẫn của giảng viên](INSTRUCTION.md)
+- [Socket.IO](https://socket.io/docs/v4/)
+- [Express](https://expressjs.com/)
+- [MongoDB](https://www.mongodb.com/docs/)
+- [Vite](https://vite.dev/guide/)
+
+cd C:\Users\Lenovo\BTLLapTrinhMang
+$env:Path = "C:\Users\Lenovo\npm;$env:Path"
+cd source/server
+npm.cmd run dev
+
+cd C:\Users\Lenovo\BTLLapTrinhMang
+$env:Path = "C:\Users\Lenovo\npm;$env:Path"
+cd source/client
+npm.cmd run dev

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="350" viewBox="0 0 960 350" role="img" aria-labelledby="title desc">
+  <title id="title">PTITChat architecture</title>
+  <desc id="desc">React client communicates with Express and Socket.IO over HTTP and realtime events. The server stores data in MongoDB and uploaded files in a private volume.</desc>
+  <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8" fill="#475569"/></marker></defs>
+  <rect width="960" height="350" rx="16" fill="#f8fafc"/>
+  <g font-family="Arial, sans-serif" text-anchor="middle" fill="#0f172a">
+    <text x="480" y="38" font-size="24" font-weight="bold">PTITChat</text>
+    <rect x="30" y="120" width="210" height="110" rx="12" fill="#dbeafe" stroke="#2563eb"/>
+    <text x="135" y="155" font-size="18" font-weight="bold">React client</text>
+    <text x="135" y="182" font-size="14">Vite :5173 / Nginx :8080</text>
+    <text x="135" y="207" font-size="14">source/client</text>
+    <rect x="365" y="120" width="235" height="110" rx="12" fill="#dcfce7" stroke="#16a34a"/>
+    <text x="482" y="155" font-size="18" font-weight="bold">Express + Socket.IO</text>
+    <text x="482" y="182" font-size="14">HTTP server :5000 / JWT</text>
+    <text x="482" y="207" font-size="14">source/server</text>
+    <rect x="740" y="80" width="190" height="90" rx="12" fill="#fef3c7" stroke="#d97706"/>
+    <text x="835" y="117" font-size="18" font-weight="bold">MongoDB :27017</text>
+    <text x="835" y="145" font-size="14">Persistent application data</text>
+    <rect x="740" y="215" width="190" height="85" rx="12" fill="#f3e8ff" stroke="#9333ea"/>
+    <text x="835" y="250" font-size="18" font-weight="bold">Private uploads</text>
+    <text x="835" y="277" font-size="14">Filesystem / Docker volume</text>
+    <text x="302" y="135" font-size="13">REST / JSON</text>
+    <text x="302" y="210" font-size="13">Socket.IO</text>
+    <text x="480" y="320" font-size="13">Docker: client → Nginx → backend; local: client → Vite proxy → server</text>
+  </g>
+  <g stroke="#475569" stroke-width="2" fill="none" marker-start="url(#arrow)" marker-end="url(#arrow)">
+    <path d="M250 160 H355"/><path d="M250 185 H355"/>
+    <path d="M610 150 L730 125"/><path d="M610 205 L730 255"/>
+  </g>
+</svg>

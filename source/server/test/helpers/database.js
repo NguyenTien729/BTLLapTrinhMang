@@ -8,7 +8,7 @@ async function startDatabase() {
     let uri = process.env.MONGODB_URI_TEST;
     if (!uri) {
         memory = await MongoMemoryServer.create({
-            binary: { downloadDir: path.resolve(__dirname, "../../../.mongodb-binaries") },
+            binary: { downloadDir: path.resolve(__dirname, "../../../../.mongodb-binaries") },
         });
         uri = memory.getUri();
     }

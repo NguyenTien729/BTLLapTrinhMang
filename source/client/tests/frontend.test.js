@@ -7,7 +7,7 @@ import { transform } from "esbuild";
 import { JSDOM } from "jsdom";
 import { io as connect } from "socket.io-client";
 const require = createRequire(import.meta.url);
-const { startDatabase, stopDatabase } = require("../../backend/test/helpers/database");
+const { startDatabase, stopDatabase } = require("../../server/test/helpers/database");
 
 test("real React + MongoDB: register/login, email search, messaging, receipts, edit/reply/revoke, group, retry and logout", async (t) => {
     process.env.JWT_SECRET = "frontend-integration-secret-123456789-test-only";
@@ -42,13 +42,13 @@ test("real React + MongoDB: register/login, email search, messaging, receipts, e
             else delete globalThis[name];
     });
     await startDatabase();
-    const User = require("../../backend/src/models/User"),
-        Conversation = require("../../backend/src/models/Conversation"),
-        Message = require("../../backend/src/models/Message");
+    const User = require("../../server/src/models/User"),
+        Conversation = require("../../server/src/models/Conversation"),
+        Message = require("../../server/src/models/Message");
     await Promise.all([User.init(), Conversation.init(), Message.init()]);
-    const app = require("../../backend/src/app");
+    const app = require("../../server/src/app");
     http = createServer(app);
-    io = require("../../backend/src/socket")(http);
+    io = require("../../server/src/socket")(http);
     app.set("io", io);
     await new Promise((resolve) => http.listen(0, "127.0.0.1", resolve));
     const base = "http://127.0.0.1:" + http.address().port;
@@ -349,7 +349,7 @@ test("real React + MongoDB: register/login, email search, messaging, receipts, e
     assert.equal((await db(()=>Conversation.findById(stranger._id))).acceptedMembers.some(id=>String(id)===String(alice._id)),false);
     await fill(compose(),'accepting reply');await submit(document.querySelector('.composer-area'));
     await until(()=>!document.querySelector('.stranger-notice')&&tab('Tất cả')?.classList.contains('active'),'Reply moves request to All');
-    const Friendship=require('../../backend/src/models/Friendship');
+    const Friendship=require('../../server/src/models/Friendship');
     assert.equal(await db(()=>Friendship.countDocuments()),0);
     await click([...document.querySelectorAll('.chat-header .friend-actions button')].find(el=>el.textContent==='Kết bạn'));
     await until(()=>document.querySelector('.chat-header .friend-actions')?.textContent.includes('Đã gửi lời mời'),'Outgoing invitation status');

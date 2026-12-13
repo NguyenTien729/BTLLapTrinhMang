@@ -6,7 +6,7 @@ import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import useChat from "../src/hooks/useChat.js";
 const require = createRequire(import.meta.url);
-const { startDatabase, stopDatabase } = require("../../backend/test/helpers/database");
+const { startDatabase, stopDatabase } = require("../../server/test/helpers/database");
 
 test(
     "React reconnect catches up beyond one page and updates previously loaded edits and recalls",
@@ -29,9 +29,9 @@ test(
                 else delete globalThis[name];
         });
         await startDatabase();
-        const User = require("../../backend/src/models/User"),
-            Message = require("../../backend/src/models/Message"),
-            Conversation = require("../../backend/src/models/Conversation");
+        const User = require("../../server/src/models/User"),
+            Message = require("../../server/src/models/Message"),
+            Conversation = require("../../server/src/models/Conversation");
         await Promise.all([User.init(), Message.init(), Conversation.init()]);
         const [alice, bob] = await User.create(
             ["alice", "bob"].map((username) => ({
@@ -50,9 +50,9 @@ test(
                 updatedAt: new Date(Date.now() - 100000 + i * 100),
             })),
         );
-        const app = require("../../backend/src/app");
+        const app = require("../../server/src/app");
         server = require("node:http").createServer(app);
-        io = require("../../backend/src/socket")(server);
+        io = require("../../server/src/socket")(server);
         app.set("io", io);
         await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
         const base = "http://127.0.0.1:" + server.address().port;
@@ -64,7 +64,7 @@ test(
                 writable: true,
             });
         globalThis.fetch = (url, options) => nativeFetch(new URL(url, base), options);
-        const token = require("../../backend/src/controllers/authController").issueToken(alice);
+        const token = require("../../server/src/controllers/authController").issueToken(alice);
         const session = { token, user: { ...alice.toJSON(), id: String(alice._id) } };
         let api;
         const errors = [];
@@ -85,7 +85,7 @@ test(
         await act(() => api.loadHistory(String(conversation._id), api.data.conversations[0].nextCursor));
         assert.equal(api.data.conversations[0].messages.length, 60);
         await act(() => api.socket.current.disconnect());
-        const service = require("../../backend/src/services/messageService");
+        const service = require("../../server/src/services/messageService");
         await service.editMessage({ messageId: old[10]._id, userId: bob._id, newText: "edited while offline" });
         await service.recallMessage({ messageId: old[11]._id, userId: bob._id });
         const added = await Message.insertMany(

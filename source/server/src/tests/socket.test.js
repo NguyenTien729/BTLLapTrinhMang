@@ -6,7 +6,7 @@ const http = require('http');
 const mongoose = require('mongoose');
 const {startDatabase,stopDatabase}=require('../../test/helpers/database');
 const jwt = require('jsonwebtoken');
-const bcrypt = require('bcrypt');
+const bcrypt = require('bcryptjs');
 
 const app = require('../app');
 const initSocketIO = require('../socket');
@@ -211,6 +211,7 @@ test('7. notification:new gửi cho người nhận, không gửi cho người g
 // 6. Online / offline
 test('8. Online khi kết nối, offline khi đóng tab cuối, có lưu lastSeen', async () => {
   const [a, b] = await Promise.all([makeUser('prone'), makeUser('prtwo')]);
+  await Conversation.create({ type: 'direct', members: [a._id, b._id] });
   const sb = await connect(token(b));
   await wait(200);
 

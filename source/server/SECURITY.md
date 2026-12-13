@@ -40,6 +40,6 @@ conversation. This does not hide public profile fields such as online status
 returned by the existing user directory API.
 
 Run the focused security checks with `node --test test/security.test.js` from
-`backend`. Tests use a temporary database through the existing test helper.
+`source/server`. Tests use a temporary database through the existing test helper.
 `MONGODB_URI_TEST` can supply a MongoDB server; a unique test database is created
 and removed, without modifying the application's database.

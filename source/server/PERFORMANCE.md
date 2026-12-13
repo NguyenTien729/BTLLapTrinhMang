@@ -62,9 +62,9 @@ pagination results are ignored if the conversation, query or mode changes.
 Focused checks:
 
 ```
-cd backend
+cd source/server
 node --test test/pagination.test.js test/integration.test.js test/security.test.js
-cd ../frontend
+cd ../client
 node --test tests/chat.test.js tests/history-race.test.js tests/reconnect.test.js tests/links.test.js
 ```
 
